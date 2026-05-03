@@ -1,7 +1,6 @@
 import express from 'express';
 import Proposal from '../models/Proposal.js';
 import Vote from '../models/Vote.js';
-import ClassModel from '../models/Class.js';
 import { authMiddleware, optionalAuthMiddleware } from '../middleware/auth.js';
 
 const router = express.Router();
@@ -27,6 +26,7 @@ router.get('/', optionalAuthMiddleware, async (req, res) => {
     forVotes: proposal.forVotes,
     againstVotes: proposal.againstVotes,
     scope: proposal.scope,
+    contractProposalId: proposal.contractProposalId,
     className: proposal.classId?.name || 'Public',
     author: proposal.authorId?.name || 'Unknown',
     startAt: proposal.startAt.getTime(),
@@ -69,6 +69,7 @@ router.get('/:id', optionalAuthMiddleware, async (req, res) => {
   res.json({
     proposal: {
       id: proposal._id.toString(),
+      contractProposalId: proposal.contractProposalId,
       title: proposal.title,
       description: proposal.description,
       state: proposal.status,
@@ -115,6 +116,7 @@ router.post('/', authMiddleware, async (req, res) => {
     authorId: user._id,
     classId: scope === 'class' ? user.classId._id : null,
     scope: scope === 'public' ? 'public' : 'class',
+    contractProposalId: typeof req.body.contractProposalId === 'string' ? req.body.contractProposalId.trim() : null,
     startAt: new Date(),
     endAt
   });
@@ -126,6 +128,7 @@ router.post('/', authMiddleware, async (req, res) => {
       description: proposal.description,
       state: proposal.status,
       scope: proposal.scope,
+      contractProposalId: proposal.contractProposalId,
       className: scope === 'public' ? 'Public' : user.classId?.name || 'Class',
       startAt: proposal.startAt.getTime(),
       endAt: proposal.endAt.getTime()

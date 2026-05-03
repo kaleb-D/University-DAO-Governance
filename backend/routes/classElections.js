@@ -1,5 +1,6 @@
 import express from 'express';
 import ClassElection from '../models/ClassElection.js';
+import ClassModel from '../models/Class.js';
 import { authMiddleware, optionalAuthMiddleware } from '../middleware/auth.js';
 
 const router = express.Router();
@@ -23,11 +24,35 @@ router.get('/', optionalAuthMiddleware, async (req, res) => {
 });
 
 router.post('/', authMiddleware, async (req, res) => {
-  const { title, description, classId, startAt, endAt, invitedWallets = [], contractElectionId, txHash } = req.body;
+  const { title, description, classId, classSlug, startAt, endAt, invitedWallets = [], contractElectionId, txHash } = req.body;
+  let resolvedClassId = classId;
+
+  if (!resolvedClassId && classSlug) {
+    const trimmedSlug = classSlug.toString().trim().toLowerCase();
+    const escapedSlug = trimmedSlug.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    let classDoc = await ClassModel.findOne({ slug: { $regex: new RegExp(`^${escapedSlug}$`, 'i') } });
+    if (!classDoc) {
+      if (!req.body.className) {
+        return res.status(400).json({ message: 'Invalid class slug provided for class election. Supply className to create a new class.' });
+      }
+      classDoc = await ClassModel.create({
+        name: req.body.className.toString().trim(),
+        slug: trimmedSlug,
+        description: '',
+        isPublic: false
+      });
+    }
+    resolvedClassId = classDoc._id;
+  }
+
+  if (!resolvedClassId) {
+    return res.status(400).json({ message: 'classId or classSlug is required for class elections.' });
+  }
+
   const election = await ClassElection.create({
     title,
     description,
-    classId,
+    classId: resolvedClassId,
     creatorId: req.user._id,
     contractElectionId: Number(contractElectionId || 0),
     txHash: txHash || '',

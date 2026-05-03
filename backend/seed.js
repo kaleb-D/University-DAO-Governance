@@ -6,7 +6,7 @@ import ClassModel from './models/Class.js';
 
 dotenv.config();
 
-const connectionString = process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/university-dao';
+const connectionString = process.env.MONGODB_URI || 'mongodb+srv://kaalebdarajje_db_user:0qQgtkpCCWSZYIVS@nodetuts.emzpx.mongodb.net/?appName=nodetuts';
 
 const runSeed = async () => {
   await mongoose.connect(connectionString);

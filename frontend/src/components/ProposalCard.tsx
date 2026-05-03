@@ -5,7 +5,9 @@ import { useDAO } from '@/contexts/DAOContext';
 import VoteModal from './VoteModal';
 
 interface Proposal {
-  id: number;
+  id: string;
+  contractProposalId?: string | null;
+  scope: 'class' | 'public';
   description: string;
   state: string;
   forVotes: number;
@@ -77,7 +79,7 @@ const ProposalCard = ({ proposal }: ProposalCardProps) => {
             <span>{timeLeft} days left</span>
           </div>
 
-          {proposal.state === 'Active' && parseFloat(votingPower) > 0 && (
+          {proposal.scope === 'public' && proposal.state === 'Active' && proposal.contractProposalId && parseFloat(votingPower) > 0 && (
             <button
               onClick={() => setShowVoteModal(true)}
               className="w-full py-2 px-4 bg-gradient-to-r from-purple-500 to-pink-600 text-white rounded-lg hover:from-purple-600 hover:to-pink-700 transition-all duration-200 transform hover:scale-105"
@@ -102,7 +104,7 @@ const ProposalCard = ({ proposal }: ProposalCardProps) => {
 
       {showVoteModal && (
         <VoteModal
-          proposalId={proposal.id}
+          proposalId={proposal.contractProposalId || proposal.id}
           onClose={() => setShowVoteModal(false)}
         />
       )}

@@ -7,35 +7,101 @@ import { useDAO } from '@/contexts/DAOContext';
 import Navbar from '@/components/Navbar';
 
 export default function CreateProposalPage() {
-  const { isConnected, user, createClassElection, createProposal } = useDAO();
+  const { walletConnected, isAuthenticated, user, connectWallet, createClassElection, createProposal, classElectionContractAvailable } = useDAO();
   const router = useRouter();
-  const [form, setForm] = useState({ type: 'class', title: '', description: '', durationDays: '7', invitedWallets: '', target: '', amount: '0' });
+  const [form, setForm] = useState({ type: 'class', title: '', description: '', durationDays: '7', invitedWallets: '', target: '', amount: '0', classSlug: '', className: '' });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState('');
+  const classElectionEnabled = classElectionContractAvailable;
 
   useEffect(() => {
-    if (!isConnected) {
-      router.push('/');
-      return;
+    const userClassSlug = user?.class?.slug;
+    if (userClassSlug && !form.classSlug) {
+      setForm((prev) => ({ ...prev, classSlug: userClassSlug }));
     }
-  }, [isConnected, router]);
+  }, [user?.class?.slug, form.classSlug]);
 
-  if (!isConnected) {
-    return null;
+  if (!walletConnected) {
+    return (
+      <div className="min-h-screen bg-slate-900 text-slate-100 flex items-center justify-center p-6">
+        <div className="max-w-xl w-full bg-slate-800/70 border border-slate-700 rounded-3xl p-10 text-center">
+          <h1 className="text-3xl font-bold mb-4">Connect Your Wallet</h1>
+          <p className="text-slate-300 mb-6">
+            A wallet connection is required to create a proposal because the proposal must be signed on chain.
+          </p>
+          <button
+            onClick={connectWallet}
+            className="px-6 py-3 bg-emerald-600 hover:bg-emerald-500 rounded-xl font-semibold text-white"
+          >
+            Connect Wallet
+          </button>
+          <p className="mt-4 text-slate-400 text-sm">
+            If you don't have a wallet connected yet, connect it and then return to this page.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!isAuthenticated) {
+    return (
+      <div className="min-h-screen bg-slate-900 text-slate-100 flex items-center justify-center p-6">
+        <div className="max-w-xl w-full bg-slate-800/70 border border-slate-700 rounded-3xl p-10 text-center">
+          <h1 className="text-3xl font-bold mb-4">Login Required</h1>
+          <p className="text-slate-300 mb-6">
+            You need to be logged in to submit a petition. Please register or sign in before creating a proposal.
+          </p>
+          <Link href="/login" className="px-6 py-3 bg-emerald-600 hover:bg-emerald-500 rounded-xl font-semibold text-white">
+            Go to Login
+          </Link>
+        </div>
+      </div>
+    );
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setError('');
+    if (form.type === 'class' && !classElectionEnabled) {
+      setError('Private class election creation is unavailable because the contract is not configured or not connected.');
+      return;
+    }
+    if (form.type === 'class' && !form.classSlug.trim()) {
+      setError('Please enter a class slug for the private class election.');
+      return;
+    }
+    if (form.type === 'class' && !user?.class && !form.className.trim()) {
+      setError('Please enter a class name for the private class election.');
+      return;
+    }
     setIsSubmitting(true);
+    console.log('CreateProposalPage: submit start', form);
     try {
       if (form.type === 'public') {
-        await createProposal({ target: form.target || user?.walletAddress || '0x0000000000000000000000000000000000000000', amount: form.amount || '0', description: `${form.title}: ${form.description}` });
+        console.log('CreateProposalPage: creating public proposal');
+        await createProposal({
+          target: form.target || user?.walletAddress || '0x0000000000000000000000000000000000000000',
+          amount: form.amount || '0',
+          title: form.title,
+          description: form.description,
+          durationDays: Number(form.durationDays)
+        });
       } else {
-        await createClassElection({ title: form.title, description: form.description, endAt: Date.now() + Number(form.durationDays) * 24 * 60 * 60 * 1000, invitedWallets: form.invitedWallets.split(',').map((item) => item.trim()).filter(Boolean) });
+        console.log('CreateProposalPage: creating class election');
+        await createClassElection({
+          title: form.title,
+          description: form.description,
+          endAt: Date.now() + Number(form.durationDays) * 24 * 60 * 60 * 1000,
+          invitedWallets: form.invitedWallets.split(',').map((item) => item.trim()).filter(Boolean),
+          classSlug: form.classSlug.trim().toLowerCase(),
+          className: form.className.trim() || undefined
+        });
       }
+      console.log('CreateProposalPage: creation succeeded');
       router.push('/proposals');
-    } catch (error) {
-      setError('Failed to create proposal');
+    } catch (error: any) {
+      console.error('CreateProposalPage: creation failed', error);
+      setError(error?.message || 'Failed to create proposal');
     } finally {
       setIsSubmitting(false);
     }
@@ -66,9 +132,38 @@ export default function CreateProposalPage() {
           <div className="glass rounded-2xl p-8 animate-fade-in" style={{ animationDelay: '0.2s' }}>
             <form onSubmit={handleSubmit} className="space-y-8">
               <select value={form.type} onChange={(e) => setForm((p) => ({ ...p, type: e.target.value }))} className="w-full px-4 py-3 bg-slate-800/50 border border-slate-600 rounded-xl text-slate-100">
-                <option value="class">Private class election</option>
+                <option value="class" disabled={!classElectionEnabled}>
+                  Private class election{!classElectionEnabled ? ' (unavailable)' : ''}
+                </option>
                 <option value="public">Public student union proposal</option>
               </select>
+              {form.type === 'class' && (
+                <div className="space-y-2">
+                  {user?.class ? (
+                    <p className="text-sm text-slate-300">Using your assigned class: <span className="font-semibold text-slate-100">{user.class.name}</span></p>
+                  ) : (
+                    <div className="space-y-3">
+                      <input
+                        value={form.className}
+                        onChange={(e) => setForm((p) => ({ ...p, className: e.target.value }))}
+                        className="w-full px-4 py-3 bg-slate-800/50 border border-slate-600 rounded-xl text-slate-100"
+                        placeholder="Class name (e.g. Computer Science 101)"
+                      />
+                      <input
+                        value={form.classSlug}
+                        onChange={(e) => setForm((p) => ({ ...p, classSlug: e.target.value }))}
+                        className="w-full px-4 py-3 bg-slate-800/50 border border-slate-600 rounded-xl text-slate-100"
+                        placeholder="Class slug (e.g. cs101)"
+                      />
+                    </div>
+                  )}
+                  {!classElectionEnabled && (
+                    <p className="mt-2 text-sm text-yellow-300">
+                      Private class elections require the class election contract. Connect your wallet and verify NEXT_PUBLIC_CLASS_ELECTION_ADDRESS is set.
+                    </p>
+                  )}
+                </div>
+              )}
               <input value={form.title} onChange={(e) => setForm((p) => ({ ...p, title: e.target.value }))} className="w-full px-4 py-3 bg-slate-800/50 border border-slate-600 rounded-xl text-slate-100" placeholder="Title" />
               <textarea value={form.description} onChange={(e) => setForm((p) => ({ ...p, description: e.target.value }))} rows={6} className="w-full px-4 py-3 bg-slate-800/50 border border-slate-600 rounded-xl text-slate-100" placeholder="Description" />
               <input type="number" min={1} max={30} value={form.durationDays} onChange={(e) => setForm((p) => ({ ...p, durationDays: e.target.value }))} className="w-full px-4 py-3 bg-slate-800/50 border border-slate-600 rounded-xl text-slate-100" />
@@ -87,7 +182,7 @@ export default function CreateProposalPage() {
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="flex-1 px-8 py-4 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 disabled:from-slate-600 disabled:to-slate-600 disabled:cursor-not-allowed text-white rounded-xl font-semibold transition-all duration-300 transform hover:scale-105 disabled:transform-none shadow-lg"
+                  className="flex-1 px-8 py-4 bg-linear-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 disabled:from-slate-600 disabled:to-slate-600 disabled:cursor-not-allowed text-white rounded-xl font-semibold transition-all duration-300 transform hover:scale-105 disabled:transform-none shadow-lg"
                 >
                   {isSubmitting ? (
                     <div className="flex items-center justify-center gap-2">

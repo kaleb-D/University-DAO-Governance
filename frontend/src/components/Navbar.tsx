@@ -6,7 +6,7 @@ import { useDAO } from '@/contexts/DAOContext';
 import WalletConnectModal from './WalletConnectModal';
 
 export default function Navbar() {
-  const { isConnected, account, disconnectWallet } = useDAO();
+  const { isConnected, isAuthenticated, account, disconnectWallet } = useDAO();
   const [showWalletModal, setShowWalletModal] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
@@ -37,7 +37,7 @@ export default function Navbar() {
             {/* Desktop Navigation */}
             <div className="hidden md:flex items-center space-x-8">
               {navItems.map((item) => (
-                (!item.protected || isConnected) && (
+                (!item.protected || isAuthenticated) && (
                   <Link
                     key={item.href}
                     href={item.href}
@@ -51,7 +51,7 @@ export default function Navbar() {
 
             {/* Wallet Connection */}
             <div className="flex items-center gap-4">
-              {isConnected ? (
+              {isAuthenticated ? (
                 <div className="hidden md:flex items-center gap-3">
                   <div className="flex items-center gap-2 px-3 py-2 bg-slate-800 rounded-lg border border-slate-700">
                     <div className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse"></div>
@@ -67,13 +67,20 @@ export default function Navbar() {
                   </button>
                 </div>
               ) : (
-                <button
-                  onClick={() => setShowWalletModal(true)}
-                  className="hidden md:flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white rounded-lg transition-all duration-200 transform hover:scale-105"
-                >
-                  <span className="text-sm">🔗</span>
-                  Connect Wallet
-                </button>
+                <div className="hidden md:flex items-center gap-3">
+                  <Link
+                    href="/login"
+                    className="px-4 py-2 rounded-lg border border-slate-700 text-slate-300 hover:bg-slate-800 transition-colors duration-200 text-sm"
+                  >
+                    Login
+                  </Link>
+                  <Link
+                    href="/register"
+                    className="px-4 py-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white rounded-lg transition-all duration-200 text-sm"
+                  >
+                    Register
+                  </Link>
+                </div>
               )}
 
               {/* Mobile menu button */}
@@ -97,7 +104,7 @@ export default function Navbar() {
             <div className="md:hidden border-t border-slate-800 py-4">
               <div className="flex flex-col space-y-4">
                 {navItems.map((item) => (
-                  (!item.protected || isConnected) && (
+                  (!item.protected || isAuthenticated) && (
                     <Link
                       key={item.href}
                       href={item.href}
@@ -109,7 +116,7 @@ export default function Navbar() {
                   )
                 ))}
 
-                {isConnected ? (
+                {isAuthenticated ? (
                   <div className="flex items-center justify-between px-2 py-2 bg-slate-800 rounded-lg border border-slate-700">
                     <div className="flex items-center gap-2">
                       <div className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse"></div>
@@ -128,16 +135,22 @@ export default function Navbar() {
                     </button>
                   </div>
                 ) : (
-                  <button
-                    onClick={() => {
-                      setShowWalletModal(true);
-                      setIsMenuOpen(false);
-                    }}
-                    className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white rounded-lg transition-all duration-200 w-full justify-center"
-                  >
-                    <span className="text-sm">🔗</span>
-                    Connect Wallet
-                  </button>
+                  <div className="flex flex-col gap-3">
+                    <Link
+                      href="/login"
+                      className="block px-4 py-2 rounded-lg border border-slate-700 text-slate-300 hover:bg-slate-800 transition-colors duration-200 text-sm text-center"
+                      onClick={() => setIsMenuOpen(false)}
+                    >
+                      Login
+                    </Link>
+                    <Link
+                      href="/register"
+                      className="block px-4 py-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white rounded-lg transition-all duration-200 text-sm text-center"
+                      onClick={() => setIsMenuOpen(false)}
+                    >
+                      Register
+                    </Link>
+                  </div>
                 )}
               </div>
             </div>

@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useDAO } from '@/contexts/DAOContext';
 
 interface VoteModalProps {
-  proposalId: number;
+  proposalId: string;
   onClose: () => void;
 }
 
@@ -18,7 +18,10 @@ const VoteModal = ({ proposalId, onClose }: VoteModalProps) => {
 
     setLoading(true);
     try {
-      const tx = await governorContract.castVote(proposalId, vote === 'for' ? 1 : 0);
+      if (!proposalId.match(/^\d+$/)) {
+        throw new Error('Invalid on-chain proposal ID');
+      }
+      const tx = await governorContract.castVote(BigInt(proposalId), vote === 'for' ? 1 : 0);
       await tx.wait();
       alert('Vote cast successfully!');
       onClose();

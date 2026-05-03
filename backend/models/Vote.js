@@ -7,6 +7,4 @@ const VoteSchema = new mongoose.Schema({
   createdAt: { type: Date, default: () => new Date() }
 });
 
-VoteSchema.index({ proposalId: 1, userId: 1 }, { unique: true });
-
 export default mongoose.models.Vote || mongoose.model('Vote', VoteSchema);

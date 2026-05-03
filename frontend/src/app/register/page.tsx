@@ -7,7 +7,7 @@ import { useDAO } from '@/contexts/DAOContext';
 
 export default function RegisterPage() {
   const router = useRouter();
-  const { isConnected, register } = useDAO();
+  const { isAuthenticated, register } = useDAO();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -15,7 +15,7 @@ export default function RegisterPage() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  if (isConnected) {
+  if (isAuthenticated) {
     router.push('/dashboard');
   }
 

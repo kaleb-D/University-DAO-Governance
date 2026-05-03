@@ -7,13 +7,13 @@ import { useDAO } from '@/contexts/DAOContext';
 
 export default function LoginPage() {
   const router = useRouter();
-  const { isConnected, login } = useDAO();
+  const { isAuthenticated, login } = useDAO();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  if (isConnected) {
+  if (isAuthenticated) {
     router.push('/dashboard');
   }
 

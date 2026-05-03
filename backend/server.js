@@ -27,7 +27,12 @@ app.get('/', (req, res) => {
   res.json({ status: 'university-dao-backend', version: '0.1.0' });
 });
 
-const connectionString = process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/university-dao';
+const connectionString = (process.env.MONGODB_URI || '').trim();
+
+if (!connectionString) {
+  console.error('MongoDB connection failed: MONGODB_URI is not defined. Create a backend/.env file or set MONGODB_URI in your environment.');
+  process.exit(1);
+}
 
 mongoose
   .connect(connectionString)

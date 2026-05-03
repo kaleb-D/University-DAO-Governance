@@ -23,9 +23,13 @@ export default function ProposalDetailsPage() {
   if (!isConnected || !proposal) return null;
 
   const totalVotes = proposal.forVotes + proposal.againstVotes;
+
   const handleVote = async (choice: 'for' | 'against') => {
-    if (proposal.scope === 'class') await voteClassElection(proposal.id, choice);
-    else await castVote(proposal.id, choice);
+    if (proposal.scope === 'class') {
+      await voteClassElection(proposal.id, choice);
+    } else {
+      await castVote(proposal.id, choice);
+    }
     const refreshed = await loadProposal(id);
     setProposal(refreshed);
   };

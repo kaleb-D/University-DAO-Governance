@@ -27,10 +27,15 @@ export async function apiFetch(path: string, options: RequestInit = {}) {
     headers.Authorization = `Bearer ${token}`;
   }
 
-  const response = await fetch(`${API_URL}${path}`, {
-    ...options,
-    headers
-  });
+  let response: Response;
+  try {
+    response = await fetch(`${API_URL}${path}`, {
+      ...options,
+      headers
+    });
+  } catch (fetchError) {
+    throw new Error(`Failed to fetch backend at ${API_URL}${path}. Is the backend running? ${fetchError}`);
+  }
 
   if (!response.ok) {
     const text = await response.text();

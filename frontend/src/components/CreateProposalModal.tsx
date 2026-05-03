@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from 'react';
-import { ethers } from 'ethers';
 import { useDAO } from '@/contexts/DAOContext';
 
 interface CreateProposalModalProps {
@@ -9,7 +8,7 @@ interface CreateProposalModalProps {
 }
 
 const CreateProposalModal = ({ onClose }: CreateProposalModalProps) => {
-  const { governorContract, timelockContract } = useDAO();
+  const { createProposal } = useDAO();
   const [description, setDescription] = useState('');
   const [recipient, setRecipient] = useState('');
   const [amount, setAmount] = useState('');
@@ -17,28 +16,31 @@ const CreateProposalModal = ({ onClose }: CreateProposalModalProps) => {
   const [step, setStep] = useState(1);
 
   const handleCreate = async () => {
-    if (!governorContract || !timelockContract) return;
-
     setLoading(true);
+    console.log('CreateProposalModal: start', { recipient, amount, description });
     try {
-      const targets = [recipient];
-      const values = [ethers.parseEther(amount)];
-      const calldatas = ['0x']; // Simple ETH transfer
-      const desc = `Send ${amount} ETH to ${recipient}: ${description}`;
-
+      const title = `Send ${amount} ETH to ${recipient}`;
+      const durationDays = 7;
       setStep(2); // Move to processing step
-      const tx = await governorContract.propose(targets, values, calldatas, desc);
 
-      setStep(3); // Move to confirmation step
-      await tx.wait();
+      console.log('CreateProposalModal: calling createProposal');
+      await createProposal({
+        target: recipient,
+        amount,
+        title,
+        description,
+        durationDays
+      });
 
+      console.log('CreateProposalModal: createProposal succeeded');
       setStep(4); // Success step
+      setLoading(false);
       setTimeout(() => {
         onClose();
       }, 2000);
-    } catch (error) {
-      console.error('Proposal creation failed:', error);
-      alert('Proposal creation failed. Please try again.');
+    } catch (error: any) {
+      console.error('CreateProposalModal: proposal creation failed', error);
+      alert(error?.message || 'Proposal creation failed. Please try again.');
       setStep(1);
       setLoading(false);
     }

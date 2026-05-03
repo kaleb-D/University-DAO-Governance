@@ -6,6 +6,7 @@ const ProposalSchema = new mongoose.Schema({
   authorId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
   classId: { type: mongoose.Schema.Types.ObjectId, ref: 'Class', default: null },
   scope: { type: String, enum: ['class', 'public'], default: 'class' },
+  contractProposalId: { type: String, default: null },
   status: { type: String, enum: ['Active', 'Succeeded', 'Defeated', 'Executed'], default: 'Active' },
   startAt: { type: Date, default: () => new Date() },
   endAt: { type: Date, required: true },
